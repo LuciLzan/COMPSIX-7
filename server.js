@@ -48,5 +48,64 @@ app.get('/api/tracks/:id', (req, res) => {
     })
 })
 // POST /api/tracks - Create a new track using the .create() method. Include input validation to ensure required fields are provided.
+// POST /api/books - Create new book
+app.post('/api/tracks', async (req, res) => {
+    try {
+        const {songTitle, artistName, albumName, genre, duration,releaseYear} = req.body;
+
+        if(!songTitle || !artistName || !albumName || !genre) {
+            res.status(400).send({message: 'Malformed request'});
+        }
+
+        const newBook = await tracks.create({
+            songTitle, artistName, albumName, genre, duration,releaseYear
+        });
+
+        res.status(201).json(newBook);
+    } catch (error) {
+        console.error('Error creating track:', error);
+        res.status(500).json({ error: 'Failed to create track' });
+        }
+    });
 // PUT /api/tracks/:id - Update an existing track based on the id provided using .update(). Be sure to handle cases where the track doesn't exist.
+app.put('/api/tracks/:id', async (req, res) => {
+    try {
+        const { songTitle, artistName, albumName, genre, duration,releaseYear} = req.body;
+
+        const [updatedRowsCount] = await tracks.update(
+            { songTitle, artistName, albumName, genre, duration,releaseYear},
+            { where: {trackID: req.params.id } }
+        );
+
+        if (updatedRowsCount === 0) {
+            return res.status(404).json({ error:
+                    'Track not found' });
+        }
+
+        const updatedTrack = await
+            tracks.findByPk(req.params.id);
+        res.json(updatedTrack);
+    } catch (error) {
+        console.error('Error updating track:', error);
+        res.status(500).json({ error: 'Failed to update track' });
+        }
+});
 // DELETE /api/tracks/:id - Delete a track based on the id provided using the .destroy() method. Be sure to handle cases where the track doesn't exist.
+app.delete('/api/tracks/:id', async (req, res) => {
+    try {
+        const deletedRowsCount = await
+            tracks.destroy({
+                where: { trackID: req.params.id }
+            });
+
+        if (deletedRowsCount === 0) {
+            return res.status(404).json({ error:
+                    'Track not found' });
+        }
+
+        res.json({ message: 'Track deleted successfully' });
+        } catch (error) {
+            console.error('Error deleting track:', error);
+            res.status(500).json({ error: 'Failed to delete book' });
+            }
+        });
